@@ -107,7 +107,7 @@ function editor(s = {}) {
  ${sel('previous', '경기 연결', { '': '새 경기', ...Object.fromEntries(prev.map((x) => [x.code, x.course + ' · ' + x.lesson + '차시 이어서 · ' + x.topic])) }, s.root !== s.code ? prev.find((v) => v.root === s.root)?.code : '')}
  <div class="grid2">${field('course', '수업 묶음 · 학기와 반을 함께 적으세요', s.course || current()?.course)}<datalist id="groups">${courses.map((k) => `<option value="${E(k)}">`).join('')}</datalist>
  ${field('lesson', '차시 (1~8)', s.lesson || 1, 'number')}</div>
- <div id="mode-picks"><h3>이 차시에 쓸 종목 <span class="hint">학생은 차시 코드 하나로 들어와 켜진 종목을 골라요. 수업 중에도 켜고 끌 수 있어요.</span></h3><div class="checks">${PLAY.map((m) => tick('m_' + m, C.modes[m], fresh ? true : s.mode === m)).join('')}</div></div>
+ <div id="mode-picks"><h3>이 차시에 쓸 종목 <span class="hint">학생은 차시 코드 하나로 들어와 켜진 종목을 골라요. 수업 중에도 켜고 끌 수 있어요.</span></h3><div class="checks">${PLAY.map((m) => tick('m_' + m, C.modes[m], fresh ? true : s.mode === m)).join('')}${tick('m_records', '마무리 성찰 (AI 믿음 변화·돌아보기 질문)', false)}</div></div>
  <div id="mode-one">${sel('mode', '종목', C.modes, s.mode)}</div>${field('topic', '오늘의 논제', s.topic || '')}
  <section id="yellow"><h3 class="mode-head">옐로카드 설정</h3>${sel('persona', 'AI 성격', C.personas, c.persona)}
  ${tick('practice', '연습 대화문 켜기', c.practice ?? true)}
@@ -122,7 +122,7 @@ function editor(s = {}) {
    .join('')}</div></section>
  <section id="question" class="grid2"><h3 class="mode-head">질문 펀치 설정</h3>${sel('chips', '질문 줄기', { 4: '4개', 2: '2개', 0: '없음', auto: '질문 4개마다 줄이기 (4 → 2 → 0)' }, c.chips ?? 4)}
  ${field('limit', '질문 상한 (1~12)', c.limit || 12, 'number')}
- ${sel('judge', '‘서로 안 맞아요’ 판정', { ai: 'AI 즉시 판정 · 교사 수정 가능', teacher: '교사가 직접 확인' }, c.judge)}${tick('fake', '지어낸 근거 허용', c.fake)}</section>
+ ${sel('judge', '‘서로 안 맞아요’ 판정', { ai: 'AI 즉시 판정 · 교사 수정 가능', teacher: '교사가 직접 확인' }, c.judge)}${tick('fake', '출처 없는 통계·근거 넣기', c.fake)}</section>
  <section id="sparring"><h3 class="mode-head">생각 스파링 설정</h3>${sel('style', '상대 유형', { A: 'A · 승부형', B: 'B · 질문형', C: 'C · 혼합형' }, c.style || 'C')}
  ${field('rounds', '최대 라운드 (1~3)', c.rounds || 3, 'number')}${tick('zero', '0라운드 낱말 정의', c.zero ?? true)}</section>
  <p class="hint">이어 하기는 한 종목(생각 스파링·질문 펀치)의 논제·자료·설정을 그대로 이어 갑니다. ‘내 기록’은 언제나 열려 있습니다.</p>
@@ -295,14 +295,14 @@ async function action(name) {
         zero: yes('zero'),
       };
       const many = a === 'create' && !val('previous');
-      const modes = many ? PLAY.filter((m) => yes('m_' + m)) : [val('mode')];
+      const modes = many ? [...PLAY, 'records'].filter((m) => yes('m_' + m)) : [val('mode')];
       if (!modes.length) throw Error('종목을 하나 이상 고르세요.');
       let grp = '';
       for (const mode of modes) {
         const made = (
           await api(a, {
             course: val('course'),
-            topic: mode === 'records' ? '내 기록' : val('topic'),
+            topic: val('topic'),
             mode,
             lesson: +val('lesson'),
             previous: val('previous'),
@@ -434,6 +434,10 @@ function readable(g) {
   const h = { first: '첫 차시', start: '경기 전', end: '경기 후', last: '마지막 차시' };
   return (
     (g.goal ? p('내가 고른 목표', C.goals[g.goal - 1]) : '') +
+    (g.firstWhy ? p('처음 믿음의 이유', g.firstWhy) : '') +
+    (g.sure ? p('내 주장 확신', '경기 전 ' + (g.sure.start ?? '-') + ' → 경기 후 ' + (g.sure.end ?? '-')) : '') +
+    (g.enough != null ? p('AI 근거 충분함', g.enough) : '') +
+    (g.reflect || []).map((v, i) => p('돌아보기 ' + '①②③'[i], v)).join('') +
     Object.entries(g.temps)
       .map(([k, v]) => p(h[k] + ' 믿음', v))
       .join('') +
@@ -455,6 +459,8 @@ function readable(g) {
           '<div class="box">' +
           p(j + 1 + '라운드', r.stance) +
           r.reasons.map((v) => p('근거', v)).join('') +
+          (r.value ? p('중요한 가치', r.value) : '') +
+          (r.affected ? p('불편을 겪는 사람·공정성', r.affected) : '') +
           r.counters
             .map(
               (v, i) =>
