@@ -56,6 +56,7 @@ async function api(path, b = {}) {
 function login() {
   clearInterval(poll);
   sessionStorage.removeItem('v2teacher');
+  $('#logout').hidden = true;
   main.innerHTML = `<form id="login" class="card"><h2>수업 관리</h2>${field('password', '교사 비밀번호', '', 'password')}<button>로그인</button></form>`;
   $('#login').onsubmit = async (e) => {
     e.preventDefault();
@@ -76,6 +77,7 @@ $('#logout').onclick = () => {
 };
 async function home() {
   clearInterval(poll);
+  $('#logout').hidden = false;
   msg('');
   list = await api('list');
   code = current()?.code || list.sessions[0]?.code || '';

@@ -4,88 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>생각 스파링 · 수업 관리</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;700;800;900&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
-    <style>
-      body {
-        word-break: keep-all;
-        overflow-wrap: anywhere;
-      }
-      header {
-        padding: 18px max(20px, calc((100% - 1160px) / 2));
-      }
-      header b {
-        color: #f4d279;
-      }
-      #message {
-        position: sticky;
-        top: 0;
-        background: #fff0cf;
-        color: #734504;
-        z-index: 2;
-        text-align: center;
-        font-weight: 700;
-      }
-      #message:not(:empty) {
-        padding: 14px;
-      }
-      code {
-        letter-spacing: 0.1em;
-        font-size: 24px;
-        color: #295c81;
-      }
-      summary {
-        cursor: pointer;
-        font-weight: bold;
-        padding: 9px 0;
-      }
-      pre {
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-        font: inherit;
-        background: #f6f5f2;
-        padding: 16px;
-      }
-      main {
-        padding-bottom: 100px;
-      }
-      .row select {
-        width: auto;
-        max-width: 100%;
-      }
-      .box {
-        border-left: 3px solid #b8c9db;
-        padding: 12px;
-        background: #f4f6f8;
-        margin: 10px 0;
-      }
-      .wide {
-        overflow-x: auto;
-      }
-      .pill {
-        background: #edf1f4;
-        padding: 4px 10px;
-        border-radius: 12px;
-        font-size: 13px;
-      }
-      .card button {
-        margin: 4px 0;
-      }
-      button {
-        min-height: 40px;
-      }
-      .warn {
-        color: #a24d00;
-      }
-      #login {
-        max-width: 460px;
-        margin: 10vh auto;
-      }
-    </style>
   </head>
   <body>
     <header>
-      <h1>생각 스파링　/　교사</h1>
-      <span class="spacer"></span><button id="logout" class="ghost">나가기</button>
+      <h1>생각 스파링 <span class="k">TEACHER CORNER</span></h1>
+      <span class="spacer"></span>
+      <span class="ai-note">학생 화면에는 늘 “상대는 AI입니다”가 표시돼요</span>
+      <button id="logout" class="ghost">나가기</button>
     </header>
     <div id="message" role="alert"></div>
     <main></main>
