@@ -70,3 +70,5 @@ tr.sel td { background: var(--accent-soft); }
 .opponent label:has(:checked) { background:var(--accent-soft); border-color:var(--accent); color:var(--accent) }
 .opponent .hint { display:block; word-break:keep-all; overflow-wrap:anywhere }
 [hidden]{display:none!important}
+
+.mode-head { grid-column: 1 / -1; margin: 22px 0 6px; padding-top: 14px; border-top: 1px solid #e3ded3; }

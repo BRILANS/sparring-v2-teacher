@@ -34,6 +34,11 @@ const names = {
   revealed: '공개됨',
 };
 const current = () => list.sessions.find((s) => s.code === code);
+// 한 차시(grp)에 종목별 세션이 묶여 있다. 학생은 차시 코드 하나로 들어온다.
+const groupOf = (g) => list.sessions.filter((s) => s.grp === g).sort((a, b) => a.created - b.created);
+const groupStatus = (ss) =>
+  ss.some((s) => s.status === 'open') ? 'open' : ss.some((s) => s.status === 'revealed') ? 'revealed' : ss.every((s) => s.status === 'draft') ? 'draft' : ss[0].status;
+const PLAY = ['yellow', 'question', 'sparring'];
 async function api(path, b = {}) {
   const r = await fetch(SPARRING_API + '/api/t/' + path, {
     method: 'POST',
@@ -75,11 +80,12 @@ async function home() {
   list = await api('list');
   code = current()?.code || list.sessions[0]?.code || '';
   history.replaceState(null, '', location.pathname + location.search + (code ? '#' + code : ''));
+  const grps = [...new Set(list.sessions.map((s) => s.grp))];
   main.innerHTML = `<section class="row">${button('new', '＋ 차시 만들기')}${button('pause', list.pause === '1' ? 'AI 다시 시작' : 'AI 일시정지', 'secondary')}${button('manage', '기록 관리', 'ghost')}<span>오늘 AI ${list.used} / 1,500회</span></section>
- <div class="card"><h2>내 수업</h2>${list.sessions.length ? sel('session', '수업 묶음 · 차시', Object.fromEntries(list.sessions.map((s) => [s.code, [s.course, s.lesson + '차시', C.modes[s.mode], s.topic, names[s.status]].join('　/　')])), code) : '수업 묶음 이름을 정하고 첫 차시를 만드세요.'}</div><div id="detail"></div>`;
+ <div class="card"><h2>내 수업</h2>${list.sessions.length ? sel('session', '수업 묶음 · 차시', Object.fromEntries(grps.map((g) => { const ss = groupOf(g), f = ss[0]; return [g, [f.course, f.lesson + '차시', ss.map((s) => C.modes[s.mode]).join('·'), f.topic, names[groupStatus(ss)]].join('　/　')]; })), current()?.grp) : '수업 묶음 이름을 정하고 첫 차시를 만드세요.'}</div><div id="detail"></div>`;
   if (code) {
     $('#session').onchange = () => {
-      code = val('session');
+      code = groupOf(val('session'))[0].code;
       home().catch((e) => msg(e.message));
     };
     await detail();
@@ -94,12 +100,14 @@ function editor(s = {}) {
       l.status === 'hold' &&
       !list.sessions.some((n) => n.root === l.root && n.lesson > l.lesson && n.code !== s.code),
   );
-  main.innerHTML = `<div class="card"><h2>${s.code ? '차시 수정' : '차시 만들기'}</h2>
+  const fresh = !s.code;
+  main.innerHTML = `<div class="card"><h2>${s.code ? C.modes[s.mode] + ' 설정 수정' : '차시 만들기'}</h2>
  ${sel('previous', '경기 연결', { '': '새 경기', ...Object.fromEntries(prev.map((x) => [x.code, x.course + ' · ' + x.lesson + '차시 이어서 · ' + x.topic])) }, s.root !== s.code ? prev.find((v) => v.root === s.root)?.code : '')}
  <div class="grid2">${field('course', '수업 묶음 · 학기와 반을 함께 적으세요', s.course || current()?.course)}<datalist id="groups">${courses.map((k) => `<option value="${E(k)}">`).join('')}</datalist>
  ${field('lesson', '차시 (1~8)', s.lesson || 1, 'number')}</div>
- ${sel('mode', '종목', C.modes, s.mode)}${field('topic', '오늘의 논제', s.topic || '')}
- <section id="yellow">${sel('persona', 'AI 성격', C.personas, c.persona)}
+ <div id="mode-picks"><h3>이 차시에 쓸 종목 <span class="hint">학생은 차시 코드 하나로 들어와 켜진 종목을 골라요. 수업 중에도 켜고 끌 수 있어요.</span></h3><div class="checks">${PLAY.map((m) => tick('m_' + m, C.modes[m], fresh ? true : s.mode === m)).join('')}</div></div>
+ <div id="mode-one">${sel('mode', '종목', C.modes, s.mode)}</div>${field('topic', '오늘의 논제', s.topic || '')}
+ <section id="yellow"><h3 class="mode-head">옐로카드 설정</h3>${sel('persona', 'AI 성격', C.personas, c.persona)}
  ${tick('practice', '연습 대화문 켜기', c.practice ?? true)}
  <h3>반칙 카드 3~4장</h3><div class="checks">${Object.entries(C.fouls)
    .map(([k, [n]]) =>
@@ -110,20 +118,23 @@ function editor(s = {}) {
      ),
    )
    .join('')}</div></section>
- <section id="question" class="grid2">${sel('chips', '질문 줄기', { 4: '4개', 2: '2개', 0: '없음', auto: '질문 4개마다 줄이기 (4 → 2 → 0)' }, c.chips ?? 4)}
+ <section id="question" class="grid2"><h3 class="mode-head">질문 펀치 설정</h3>${sel('chips', '질문 줄기', { 4: '4개', 2: '2개', 0: '없음', auto: '질문 4개마다 줄이기 (4 → 2 → 0)' }, c.chips ?? 4)}
  ${field('limit', '질문 상한 (1~12)', c.limit || 12, 'number')}
  ${sel('judge', '‘서로 안 맞아요’ 판정', { ai: 'AI 즉시 판정 · 교사 수정 가능', teacher: '교사가 직접 확인' }, c.judge)}${tick('fake', '지어낸 근거 허용', c.fake)}</section>
- <section id="sparring">${sel('style', '상대 유형', { A: 'A · 승부형', B: 'B · 질문형', C: 'C · 혼합형' }, c.style || 'C')}
+ <section id="sparring"><h3 class="mode-head">생각 스파링 설정</h3>${sel('style', '상대 유형', { A: 'A · 승부형', B: 'B · 질문형', C: 'C · 혼합형' }, c.style || 'C')}
  ${field('rounds', '최대 라운드 (1~3)', c.rounds || 3, 'number')}${tick('zero', '0라운드 낱말 정의', c.zero ?? true)}</section>
- <p class="hint">이어 하기는 같은 수업의 논제·자료·설정을 유지합니다. 7차시에는 내 기록만 열 수 있습니다.</p>
+ <p class="hint">이어 하기는 한 종목(생각 스파링·질문 펀치)의 논제·자료·설정을 그대로 이어 갑니다. ‘내 기록’은 언제나 열려 있습니다.</p>
  ${button(s.code ? 'edit' : 'create', '저장하기')} ${button('home', '취소', 'ghost')}</div>`;
   $('#course').setAttribute('list', 'groups');
   const toggle = () => {
-    for (const m of ['yellow', 'question', 'sparring'])
-      $('#' + m).hidden = val('mode') !== m || !!val('previous');
-    $('#topic').disabled = val('mode') === 'records' || !!val('previous');
-    $('#mode').disabled = $('#course').disabled = !!val('previous');
+    const many = fresh && !val('previous');
+    $('#mode-picks').hidden = !many;
+    $('#mode-one').hidden = many;
+    for (const m of PLAY) $('#' + m).hidden = !!val('previous') || (many ? !yes('m_' + m) : val('mode') !== m);
+    $('#topic').disabled = !!val('previous');
+    $('#mode').disabled = $('#course').disabled = !!val('previous') || !fresh;
   };
+  for (const m of PLAY) $('#m_' + m).onchange = toggle;
   $('#previous').onchange = () => {
     const x = prev.find((x) => x.code === val('previous'));
     if (x)
@@ -181,16 +192,27 @@ function review(p) {
 }
 async function detail() {
   const s = current(),
+    ss = groupOf(s.grp),
     draft = s.status === 'draft',
     open = s.status === 'open',
-    gen = s.mode === 'question' || s.cfg.practice;
+    gen = s.mode === 'question' || s.cfg.practice,
+    drafts = ss.filter((x) => x.status === 'draft');
+  const tabs = ss
+    .map(
+      (x) =>
+        `<button type="button" data-act="tab:${x.code}" class="${x.code === code ? '' : 'ghost'}">${C.modes[x.mode]} · ${names[x.status]}${['draft', 'open', 'revealed'].includes(x.status) ? (x.enabled ? ' · 켜짐' : ' · 꺼짐') : ''}</button>`,
+    )
+    .join('');
   $('#detail').innerHTML =
-    `<div class="card"><div class="row"><span class="pill">${names[s.status]}</span><b>${E(s.course)} · ${s.lesson}차시　${C.modes[s.mode]}</b> 경기 코드 <code>${code}</code></div><h2>${E(s.topic)}</h2>
+    `<div class="card"><div class="row"><span class="pill">${names[groupStatus(ss)]}</span><b>${E(s.course)} · ${s.lesson}차시</b> 학생 입장 코드 <code style="font-size:1.4em">${s.grp}</code></div><h2>${E(s.topic)}</h2>
+ ${drafts.length ? `<div class="row">${field('minutes', '진행 시간 (분)', 100, 'number')}${button('openall', drafts.length === ss.length ? '차시 열기 (모든 종목)' : '준비 중인 종목 열기')}</div>` : ''}
+ <div class="row">${tabs}</div></div>
+ <div class="card"><div class="row"><span class="pill">${names[s.status]}</span><b>${C.modes[s.mode]}</b>${['draft', 'open', 'revealed'].includes(s.status) ? button('toggle', s.enabled ? '이 종목 끄기' : '이 종목 켜기', s.enabled ? 'secondary' : '') + `<span class="hint">${s.enabled ? '학생 화면에 열려 있어요.' : '학생 화면에서 잠겨 있어요.'}</span>` : ''}</div>
  ${s.cfg.persona ? '상대 · ' + C.personas[s.cfg.persona] : ''}
- <div class="row">${draft ? button('editor', '설정 수정', 'ghost') + (gen && s.code === s.root ? button('generate', s.material ? '다시 생성' : '자료 생성', 'secondary') + (s.material ? button('review', '승인본 수정', 'ghost') : '') : '') + field('minutes', '진행 시간 (분)', 100, 'number') + button('open', '차시 열기') : ''}
+ <div class="row">${draft ? button('editor', '설정 수정', 'ghost') + (gen && s.code === s.root ? button('generate', s.material ? '다시 생성' : '자료 생성', 'secondary') + (s.material ? button('review', '승인본 수정', 'ghost') : '') : '') : ''}
  ${open && s.mode === 'yellow' ? button('reveal', '옐로카드 전체 공개') : ''}
  ${open && ['sparring', 'question'].includes(s.mode) ? button('hold', '중간 저장 · 다음 차시에 이어서', 'secondary') : ''}
- ${open || s.status === 'revealed' ? button('close', '경기 종료 · 정리 공개', 'danger') : ''}</div><div id="review"></div></div>
+ ${open || s.status === 'revealed' ? button('close', '이 종목 종료 · 정리 공개', 'danger') : ''}</div><div id="review"></div></div>
  <section id="live"></section>`;
   if (!draft) {
     await dashboard();
@@ -236,6 +258,24 @@ async function action(name) {
   switch (a) {
     case 'new':
       return editor();
+    case 'tab':
+      code = k;
+      break;
+    case 'toggle':
+      await api('toggle', { enabled: !current().enabled });
+      break;
+    case 'openall': {
+      const minutes = +val('minutes');
+      for (const x of groupOf(current().grp).filter((x) => x.status === 'draft')) {
+        try {
+          await api('open', { code: x.code, minutes });
+        } catch (err) {
+          code = x.code;
+          throw Error(C.modes[x.mode] + ': ' + err.message);
+        }
+      }
+      break;
+    }
     case 'editor':
       return editor(current());
     case 'edit':
@@ -252,16 +292,24 @@ async function action(name) {
         rounds: +val('rounds'),
         zero: yes('zero'),
       };
-      code = (
-        await api(a, {
-          course: val('course'),
-          topic: val('mode') === 'records' ? '내 기록' : val('topic'),
-          mode: val('mode'),
-          lesson: +val('lesson'),
-          previous: val('previous'),
-          cfg,
-        })
-      ).code;
+      const many = a === 'create' && !val('previous');
+      const modes = many ? PLAY.filter((m) => yes('m_' + m)) : [val('mode')];
+      if (!modes.length) throw Error('종목을 하나 이상 고르세요.');
+      let grp = '';
+      for (const mode of modes) {
+        const made = (
+          await api(a, {
+            course: val('course'),
+            topic: mode === 'records' ? '내 기록' : val('topic'),
+            mode,
+            lesson: +val('lesson'),
+            previous: val('previous'),
+            grp: grp || undefined,
+            cfg,
+          })
+        ).code;
+        if (!grp) code = grp = made;
+      }
       break;
     }
     case 'review':
