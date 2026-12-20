@@ -176,3 +176,33 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; background:
 ::-webkit-scrollbar-thumb { background: #2f2f2d; border-radius: 10px; border: 2px solid var(--bg); }
 ::-webkit-scrollbar-track { background: transparent; }
 @media (max-width: 760px) { .ai-note { display: none; } header h1 .k { display: none; } }
+
+/* 도움말 */
+#help-open {
+  position: fixed; right: 22px; bottom: 22px; z-index: 6;
+  padding: 12px 18px; border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.45);
+}
+#help-open::before { content: '?'; display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: #121212; color: var(--gold); font-family: var(--mono); font-size: 13px; }
+#help {
+  width: min(620px, calc(100vw - 32px)); max-height: min(82vh, 760px);
+  margin: auto 22px 82px auto; padding: 0;
+  background: var(--panel); color: var(--ink);
+  border: 1px solid var(--line-2); border-radius: 16px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.6);
+}
+#help::backdrop { background: rgba(0,0,0,.55); }
+#help[open] { animation: help-in .2s ease-out both; }
+@keyframes help-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.help-head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.help-head h2 { margin: 0; }
+.help-head h2::before { content: '▍'; color: var(--gold); margin-right: 6px; }
+.help-steps { margin: 0; padding: 8px 20px 20px 20px; list-style: none; counter-reset: step; }
+.help-steps li { counter-increment: step; position: relative; padding: 14px 0 12px 46px; border-bottom: 1px dashed var(--line-2); }
+.help-steps li:last-child { border-bottom: none; }
+.help-steps li::before { content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: 14px; font-family: var(--mono); font-weight: 700; color: var(--gold); letter-spacing: .08em; }
+.help-steps p { margin: 4px 0 0; color: var(--dim); line-height: 1.7; }
+.help-steps p b { color: var(--ink); }
+.help-steps a { color: var(--gold); }
+.kbd { display: inline-block; padding: 0 7px; margin: 1px 0; border: 1px solid var(--line-3); border-radius: 6px; background: var(--field); color: var(--ink); font-size: 13px; font-weight: 700; white-space: nowrap; }
+@media (max-width: 760px) { #help { margin: auto; } #help-open { right: 14px; bottom: 14px; } }

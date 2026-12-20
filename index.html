@@ -17,8 +17,64 @@
     </header>
     <div id="message" role="alert"></div>
     <main></main>
+    <button id="help-open" type="button" aria-haspopup="dialog">어떻게 시작하나요?</button>
+    <dialog id="help" aria-labelledby="help-title">
+      <div class="help-head">
+        <h2 id="help-title">어떻게 시작하나요?</h2>
+        <button id="help-close" type="button" class="ghost" aria-label="도움말 닫기">닫기</button>
+      </div>
+      <ol class="help-steps">
+        <li>
+          <b>차시 만들기</b>
+          <p><span class="kbd">＋ 차시 만들기</span>를 누르고 수업 묶음(학기와 반, 예: 2027-1 화A), 차시 번호, 오늘의 논제를 적어요.
+          이 차시에 쓸 종목(옐로카드·질문 펀치·생각 스파링)을 체크하면 체크한 종목의 설정만 펼쳐져요. 다 적었으면 <span class="kbd">저장하기</span>.</p>
+        </li>
+        <li>
+          <b>자료 준비하기</b>
+          <p>옐로카드(연습 대화문을 켠 경우)와 질문 펀치는 AI가 만든 자료를 선생님이 확인해야 해요.
+          종목 탭을 누르고 <span class="kbd">자료 생성</span> → 내용 확인·수정 → <span class="kbd">수정본 승인</span>.
+          실존 기관·인물, 지어낸 통계, 정답을 바로 알려 주는 문장이 없는지 봐 주세요. 생각 스파링은 따로 준비할 것이 없어요.</p>
+        </li>
+        <li>
+          <b>차시 열기</b>
+          <p>진행 시간(분)을 정하고 <span class="kbd">차시 열기 (모든 종목)</span>를 눌러요.
+          금색으로 보이는 <b>학생 입장 코드</b>를 칠판에 적어 주세요. 시간이 지나면 자동으로 닫혀요.</p>
+        </li>
+        <li>
+          <b>학생 입장</b>
+          <p>학생은 <a id="help-student" href="#" target="_blank" rel="noopener">학생 화면</a>에서 <b>교육용</b> → 입장 코드 + 학번 다섯 자리로 들어와요.
+          처음에는 목표 고르기와 약속 확인을 거친 뒤, 종목 고르기에서 켜진 종목을 골라요. ‘내 기록’은 언제나 열려 있어요.</p>
+        </li>
+        <li>
+          <b>수업 중에</b>
+          <p>종목 탭의 <span class="kbd">이 종목 끄기 / 켜기</span>로 지금 할 종목만 열어 둘 수 있어요. 학생 화면에 곧바로 반영돼요.
+          아래 <b>실시간 보기</b>에서 학생별 진행과 판정을 보고, 필요하면 판정을 고칠 수 있어요.
+          옐로카드는 활동이 끝나면 <span class="kbd">옐로카드 전체 공개</span>로 AI의 성격과 실제로 쓴 반칙을 보여 주세요.</p>
+        </li>
+        <li>
+          <b>마무리하기</b>
+          <p><span class="kbd">이 종목 종료 · 정리 공개</span>는 되돌릴 수 없어요. 다음 차시에 이어 하려면 대신
+          <span class="kbd">중간 저장 · 다음 차시에 이어서</span>를 누르고, 다음 차시를 만들 때 <b>경기 연결</b>에서 그 경기를 고르세요.</p>
+        </li>
+        <li>
+          <b>문제가 생기면</b>
+          <p>AI가 이상하게 답하면 <span class="kbd">AI 일시정지</span>로 전체를 멈춰요.
+          “다른 기기에서 쓰는 학번” 안내가 뜨면 실시간 보기에서 그 학생을 펼쳐 <span class="kbd">학번 연결 해제</span>.
+          연구용 CSV 내보내기와 자동 삭제일은 <span class="kbd">기록 관리</span>에 있어요.</p>
+        </li>
+      </ol>
+    </dialog>
     <script src="config.js"></script>
     <script src="cards.js"></script>
     <script src="teacher.js"></script>
+    <script>
+      (() => {
+        const d = document.getElementById('help');
+        document.getElementById('help-student').href = location.origin + location.pathname.replace('teacher', 'web');
+        document.getElementById('help-open').onclick = () => d.showModal();
+        document.getElementById('help-close').onclick = () => d.close();
+        d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+      })();
+    </script>
   </body>
 </html>
