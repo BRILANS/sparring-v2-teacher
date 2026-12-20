@@ -1,6 +1,6 @@
 // 원본. sync.mjs에서 두 정적 화면으로 복사한다.
 globalThis.CARDS = {
-  goals: ['사실과 생각을 분별하기', 'AI와의 대화를 검증하기', '자신의 생각을 정리하기'],
+  goals: ['사실과 생각을 분별하기', 'AI의 대화를 분별하는 힘 기르기', '자신의 생각을 정리하기'],
   modes: { yellow: '옐로카드', question: '질문 펀치', sparring: '생각 스파링', records: '내 기록' },
   fouls: {
     crowd: [
